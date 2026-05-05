@@ -3,6 +3,7 @@ import { playerAvg, playerCount, teamAvg, fmt } from '../utils/stats'
 
 const RATINGS = ['E', '0', '1', '2', '3']
 const MAX_SETS = 5
+const MAX_SUBS = 18
 
 const RATING_STYLE = {
   E:   'bg-red-600',
@@ -110,6 +111,69 @@ function EntryModal({ player, currentSet, onLog, onClose }) {
           Log Entry
         </button>
       </div>
+    </div>
+  )
+}
+
+function SetStatsBar({ teams, currentSet, setStats, onAdjust }) {
+  function get(teamIdx, key) {
+    return setStats[`${currentSet}-${teamIdx}`]?.[key] ?? 0
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-2 px-4 pt-2 pb-1">
+      {teams.map((team, idx) => {
+        const subs = get(idx, 'subs')
+        const missed = get(idx, 'missed')
+        const remaining = MAX_SUBS - subs
+        const subsColor = remaining <= 3 ? 'text-red-400' : remaining <= 6 ? 'text-yellow-400' : 'text-white'
+
+        return (
+          <div key={idx} className="bg-gray-700/50 rounded-xl px-3 py-2 flex flex-col gap-1.5">
+            <p className="text-gray-400 text-xs font-semibold truncate">{team.name}</p>
+
+            {/* Subs */}
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex flex-col leading-tight">
+                <span className="text-gray-400 text-xs">Subs</span>
+                <span className={`font-bold text-sm ${subsColor}`}>
+                  {subs}
+                  <span className="text-gray-500 font-normal text-xs"> / {remaining} left</span>
+                </span>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => onAdjust(currentSet, idx, 'subs', -1)}
+                  className="w-6 h-6 rounded bg-gray-600 text-gray-300 text-sm font-bold flex items-center justify-center active:opacity-60"
+                >−</button>
+                <button
+                  onClick={() => onAdjust(currentSet, idx, 'subs', 1)}
+                  disabled={subs >= MAX_SUBS}
+                  className="w-6 h-6 rounded bg-gray-600 text-yellow-400 text-sm font-bold flex items-center justify-center active:opacity-60 disabled:opacity-30"
+                >+</button>
+              </div>
+            </div>
+
+            {/* Missed serves */}
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex flex-col leading-tight">
+                <span className="text-gray-400 text-xs">Missed Serves</span>
+                <span className="text-white font-bold text-sm">{missed}</span>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => onAdjust(currentSet, idx, 'missed', -1)}
+                  className="w-6 h-6 rounded bg-gray-600 text-gray-300 text-sm font-bold flex items-center justify-center active:opacity-60"
+                >−</button>
+                <button
+                  onClick={() => onAdjust(currentSet, idx, 'missed', 1)}
+                  className="w-6 h-6 rounded bg-gray-600 text-yellow-400 text-sm font-bold flex items-center justify-center active:opacity-60"
+                >+</button>
+              </div>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -258,7 +322,7 @@ function TeamTable({ team, teamIdx, currentSet, entries, onSelectPlayer, onAddPl
   )
 }
 
-export default function Tracker({ teams, setTeams, entries, addEntry, undoLast, currentSet, setCurrentSet, onEnd }) {
+export default function Tracker({ teams, setTeams, entries, addEntry, undoLast, currentSet, setCurrentSet, setStats, adjustSetStat, onEnd }) {
   const [selectedPlayer, setSelectedPlayer] = useState(null)
   const [selectedTeamIdx, setSelectedTeamIdx] = useState(null)
 
@@ -309,6 +373,13 @@ export default function Tracker({ teams, setTeams, entries, addEntry, undoLast, 
           ))}
         </div>
       </div>
+
+      <SetStatsBar
+        teams={teams}
+        currentSet={currentSet}
+        setStats={setStats}
+        onAdjust={adjustSetStat}
+      />
 
       <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-6">
         {teams.map((team, idx) => (

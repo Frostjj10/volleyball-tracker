@@ -125,8 +125,14 @@ function TeamSummary({ team, entries, sets }) {
   )
 }
 
-export default function Summary({ teams, entries, onNewMatch }) {
+const MAX_SUBS = 18
+
+export default function Summary({ teams, entries, setStats, onNewMatch }) {
   const sets = setsPlayed(entries)
+
+  function getStat(set, teamIdx, key) {
+    return setStats[`${set}-${teamIdx}`]?.[key] ?? 0
+  }
 
   return (
     <div className="min-h-screen bg-gray-900 px-4 py-10 flex flex-col gap-8">
@@ -142,6 +148,61 @@ export default function Summary({ teams, entries, onNewMatch }) {
           {teams.map((team, idx) => (
             <TeamSummary key={idx} team={team} entries={entries} sets={sets} />
           ))}
+
+          {/* Subs & Missed Serves per set */}
+          <div className="bg-gray-800 rounded-2xl overflow-hidden">
+            <div className="bg-gray-700 px-4 py-3">
+              <h2 className="text-white font-bold text-base">Subs & Missed Serves</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-700">
+                    <th className="text-left text-gray-400 px-3 py-2 font-medium"></th>
+                    {sets.map(s => (
+                      <th key={s} className="text-center text-gray-400 px-3 py-2 font-medium">Set {s}</th>
+                    ))}
+                    <th className="text-center text-yellow-400 px-3 py-2 font-medium">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {teams.map((team, idx) => (
+                    <>
+                      <tr key={`${idx}-subs`} className="border-b border-gray-700/50">
+                        <td className="px-3 py-2">
+                          <span className="text-white font-medium text-xs">{team.name}</span>
+                          <span className="block text-gray-500 text-xs">Subs</span>
+                        </td>
+                        {sets.map(s => (
+                          <td key={s} className="text-center px-3 py-2 text-white">
+                            {getStat(s, idx, 'subs')}
+                            <span className="block text-gray-500 text-xs">/{MAX_SUBS - getStat(s, idx, 'subs')} left</span>
+                          </td>
+                        ))}
+                        <td className="text-center px-3 py-2 text-yellow-400 font-bold">
+                          {sets.reduce((acc, s) => acc + getStat(s, idx, 'subs'), 0)}
+                        </td>
+                      </tr>
+                      <tr key={`${idx}-missed`} className={idx === teams.length - 1 ? '' : 'border-b border-gray-700'}>
+                        <td className="px-3 py-2">
+                          <span className="text-white font-medium text-xs">{team.name}</span>
+                          <span className="block text-gray-500 text-xs">Missed Serves</span>
+                        </td>
+                        {sets.map(s => (
+                          <td key={s} className="text-center px-3 py-2 text-white">
+                            {getStat(s, idx, 'missed')}
+                          </td>
+                        ))}
+                        <td className="text-center px-3 py-2 text-yellow-400 font-bold">
+                          {sets.reduce((acc, s) => acc + getStat(s, idx, 'missed'), 0)}
+                        </td>
+                      </tr>
+                    </>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           {/* Head-to-head */}
           <div className="bg-gray-800 rounded-2xl p-5">
